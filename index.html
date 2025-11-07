@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Silinmiş Kasaba - Keşif</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Orbitron:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Orbitron', sans-serif;
+            touch-action: none;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            color: white;
+            z-index: 10;
+        }
+        
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 0, 20, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(139, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(139, 0, 0, 0.4);
+        }
+        
+        .info-panel div {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #ff6b6b;
+        }
+        
+        #objective {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 0, 20, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(139, 0, 0, 0.6);
+            max-width: 250px;
+        }
+        
+        #objective h3 {
+            color: #ff6b6b;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        #objective p {
+            color: #ffaaaa;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        #whisper {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1.5s;
+            color: #ff6b6b;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            max-width: 80%;
+            font-family: 'Creepster', cursive;
+        }
+        
+        #interaction {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(139, 0, 0, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 2px solid #ff0000;
+            font-size: 16px;
+            display: none;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+        }
+        
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1a0000 0%, #000 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+        
+        #startScreen h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            color: #8B0000;
+            font-family: 'Creepster', cursive;
+            text-shadow: 0 0 30px rgba(139, 0, 0, 0.8);
+            animation: flicker 3s infinite;
+        }
+        
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+            75% { opacity: 0.9; }
+        }
+        
+        #startScreen p {
+            font-size: 16px;
+            margin-bottom: 30px;
+            color: #ff6b6b;
+            max-width: 80%;
+            text-align: center;
+            line-height: 1.6;
+        }
+        
+        .game-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #8B0000, #ff0000);
+            border: 3px solid #8B0000;
+            color: white;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            transition: all 0.3s;
+            pointer-events: all;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(139, 0, 0, 0.6);
+        }
+        
+        .game-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+        }
+        
+        #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+        
+        #gameOverScreen.show {
+            display: flex;
+        }
+        
+        #gameOverScreen h2 {
+            font-size: 48px;
+            color: #8B0000;
+            margin-bottom: 20px;
+            font-family: 'Creepster', cursive;
+            text-shadow: 0 0 30px rgba(139, 0, 0, 0.8);
+        }
+        
+        #finalMessage {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #ff6b6b;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            pointer-events: all;
+        }
+        
+        .controlBtn {
+            width: 60px;
+            height: 60px;
+            background: rgba(139, 0, 0, 0.6);
+            border: 2px solid #8B0000;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            pointer-events: all;
+            font-weight: bold;
+        }
+        
+        .controlBtn:active {
+            background: rgba(139, 0, 0, 0.9);
+            transform: scale(0.95);
+        }
+        
+        @media (max-width: 768px) {
+            #startScreen h1 {
+                font-size: 36px;
+            }
+            
+            .info-panel, #objective {
+                font-size: 12px;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div class="info-panel">
+            <div>🔍 İpucu: <span id="clueCount">0/7</span></div>
+            <div>🏚️ Bina: <span id="buildingName">?</span></div>
+            <div>⏰ Süre: <span id="timer">0:00</span></div>
+        </div>
+        
+        <div id="objective">
+            <h3>📜 Görev</h3>
+            <p>Kasabada dolaş ve 7 ipucunu bul. Her ipucu seni gerçeğe yaklaştıracak...</p>
+        </div>
+        
+        <div id="whisper"></div>
+        <div id="interaction">E - Etkileşim</div>
+        
+        <div id="controls">
+            <div class="controlBtn" id="upBtn">▲</div>
+            <div class="controlBtn" id="leftBtn">◄</div>
+            <div class="controlBtn" id="downBtn">▼</div>
+            <div class="controlBtn" id="rightBtn">►</div>
+        </div>
+    </div>
+    
+    <div id="startScreen">
+        <h1>SİLİNMİŞ KASABA</h1>
+        <p>"2000'lerin sonunda, Ay Kasabası'nda gizemli bir yangın oldu.<br>Tek kurtulan sen miydin, Nora?"</p>
+        <p style="font-size: 14px; margin-top: 10px; opacity: 0.7;">
+            🎮 WASD veya Yön tuşları ile hareket et<br>
+            🔍 E ile etkileşime geç<br>
+            📍 Kasabayı keşfet, ipuçlarını bul
+        </p>
+        <button class="game-btn" id="startBtn">KEŞFE BAŞLA</button>
+    </div>
+    
+    <div id="gameOverScreen">
+        <h2 id="endTitle">GERÇEK ORTAYA ÇIKTI</h2>
+        <div id="finalMessage"></div>
+        <button class="game-btn" id="restartBtn">TEKRAR OYNA</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer;
+        let player;
+        let buildings = [];
+        let clues = [];
+        let ghosts = [];
+        let cluesFound = 0;
+        let gameRunning = false;
+        let startTime;
+        let nearbyClue = null;
+        
+        const playerSpeed = 0.1;
+        const keys = {};
+        
+        const whispers = [
+            "Nora... bu sokakları hatırlıyor musun?",
+            "Yangın o gece başladı...",
+            "Kasaba hâlâ seni bekliyor...",
+            "Bazı anılar kaybolmaz...",
+            "Gerçek buraya gömülü...",
+            "Sen buradaydın, Nora..."
+        ];
+        
+        const clueMessages = [
+            "Eski gazete kupürü: 'Kasabada gizemli yangın - Tek kurtulan: Nora...'",
+            "Yanan bir fotoğraf: Aileni tanıyamıyorsun...",
+            "Kilitli bir günlük: 'Bugün herkes beni yalancı ilan etti'",
+            "Kül olmuş mektup: 'Seni affediyoruz Nora, ama...'",
+            "Kırık ayna parçası: Yansıman farklı görünüyor",
+            "Eski çakmak: Üzerinde senin isminin baş harfleri",
+            "Son ipucu: 'Nora, yangını sen başlattın. Ama neden?'"
+        ];
+        
+        let lastWhisper = 0;
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x1a0a0a, 10, 50);
+            scene.background = new THREE.Color(0x0a0505);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 10);
+            
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('gameCanvas'),
+                antialias: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            
+            // Lighting - spooky atmosphere
+            const ambientLight = new THREE.AmbientLight(0x331111, 0.3);
+            scene.add(ambientLight);
+            
+            const moonLight = new THREE.DirectionalLight(0x4444aa, 0.5);
+            moonLight.position.set(10, 20, 5);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 2048;
+            moonLight.shadow.mapSize.height = 2048;
+            scene.add(moonLight);
+            
+            // Scattered red lights (fires)
+            for (let i = 0; i < 5; i++) {
+                const fireLight = new THREE.PointLight(0xff3300, 1, 15);
+                fireLight.position.set(
+                    (Math.random() - 0.5) * 40,
+                    2,
+                    (Math.random() - 0.5) * 40
+                );
+                scene.add(fireLight);
+            }
+            
+            createPlayer();
+            createTown();
+            createClues();
+            createGhosts();
+            
+            // Event listeners
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', restartGame);
+            
+            // Mobile controls
+            document.getElementById('upBtn').addEventListener('touchstart', () => keys['w'] = true);
+            document.getElementById('upBtn').addEventListener('touchend', () => keys['w'] = false);
+            document.getElementById('downBtn').addEventListener('touchstart', () => keys['s'] = true);
+            document.getElementById('downBtn').addEventListener('touchend', () => keys['s'] = false);
+            document.getElementById('leftBtn').addEventListener('touchstart', () => keys['a'] = true);
+            document.getElementById('leftBtn').addEventListener('touchend', () => keys['a'] = false);
+            document.getElementById('rightBtn').addEventListener('touchstart', () => keys['d'] = true);
+            document.getElementById('rightBtn').addEventListener('touchend', () => keys['d'] = false);
+            
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function createPlayer() {
+            player = new THREE.Group();
+            
+            // Head
+            const headGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+            const skinMaterial = new THREE.MeshPhongMaterial({ color: 0xffdbac });
+            const head = new THREE.Mesh(headGeometry, skinMaterial);
+            head.position.y = 1.5;
+            head.castShadow = true;
+            player.add(head);
+            
+            // Body
+            const bodyGeometry = new THREE.BoxGeometry(0.6, 0.9, 0.4);
+            const clothesMaterial = new THREE.MeshPhongMaterial({ color: 0x2a2a3a });
+            const body = new THREE.Mesh(bodyGeometry, clothesMaterial);
+            body.position.y = 0.9;
+            body.castShadow = true;
+            player.add(body);
+            
+            // Arms
+            const armGeometry = new THREE.BoxGeometry(0.2, 0.7, 0.2);
+            const leftArm = new THREE.Mesh(armGeometry, clothesMaterial);
+            leftArm.position.set(-0.4, 0.9, 0);
+            leftArm.castShadow = true;
+            player.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeometry, clothesMaterial);
+            rightArm.position.set(0.4, 0.9, 0);
+            rightArm.castShadow = true;
+            player.add(rightArm);
+            
+            // Legs
+            const legGeometry = new THREE.BoxGeometry(0.22, 0.8, 0.22);
+            const leftLeg = new THREE.Mesh(legGeometry, clothesMaterial);
+            leftLeg.position.set(-0.18, 0.2, 0);
+            leftLeg.castShadow = true;
+            player.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, clothesMaterial);
+            rightLeg.position.set(0.18, 0.2, 0);
+            rightLeg.castShadow = true;
+            player.add(rightLeg);
+            
+            player.position.set(0, 0, 0);
+            scene.add(player);
+        }
+        
+        function createTown() {
+            // Ground
+            const groundGeometry = new THREE.PlaneGeometry(100, 100);
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1a1a1a,
+                side: THREE.DoubleSide
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Roads
+            const roadMaterial = new THREE.MeshPhongMaterial({ color: 0x2a2a2a });
+            const roadH = new THREE.Mesh(new THREE.PlaneGeometry(80, 4), roadMaterial);
+            roadH.rotation.x = -Math.PI / 2;
+            roadH.position.y = 0.01;
+            scene.add(roadH);
+            
+            const roadV = new THREE.Mesh(new THREE.PlaneGeometry(4, 80), roadMaterial);
+            roadV.rotation.x = -Math.PI / 2;
+            roadV.position.y = 0.01;
+            scene.add(roadV);
+            
+            // Buildings
+            const buildingPositions = [
+                { x: -15, z: -15, name: "Eski Okul" },
+                { x: 15, z: -15, name: "Kilisenin Kalıntısı" },
+                { x: -15, z: 15, name: "Terk Edilmiş Ev" },
+                { x: 15, z: 15, name: "Kasaba Meydanı" },
+                { x: -25, z: 0, name: "Yanmış Dükkan" },
+                { x: 25, z: 0, name: "Eski Hastane" }
+            ];
+            
+            buildingPositions.forEach(pos => {
+                const building = createBuilding(pos.name);
+                building.position.set(pos.x, 0, pos.z);
+                building.userData.name = pos.name;
+                buildings.push(building);
+                scene.add(building);
+            });
+        }
+        
+        function createBuilding(name) {
+            const building = new THREE.Group();
+            
+            // Main structure
+            const height = 4 + Math.random() * 3;
+            const buildingGeometry = new THREE.BoxGeometry(6, height, 6);
+            const buildingMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3a2a2a,
+                emissive: 0x1a0a0a
+            });
+            const buildingMesh = new THREE.Mesh(buildingGeometry, buildingMaterial);
+            buildingMesh.position.y = height / 2;
+            buildingMesh.castShadow = true;
+            building.add(buildingMesh);
+            
+            // Damaged roof
+            const roofGeometry = new THREE.ConeGeometry(4, 2, 4);
+            const roofMaterial = new THREE.MeshPhongMaterial({ color: 0x2a1a1a });
+            const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+            roof.position.y = height + 1;
+            roof.rotation.y = Math.PI / 4;
+            building.add(roof);
+            
+            // Windows (broken)
+            for (let i = 0; i < 3; i++) {
+                const windowGeometry = new THREE.PlaneGeometry(0.8, 1);
+                const windowMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x000000,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+                window1.position.set(-2, i * 1.5 + 1, 3.01);
+                building.add(window1);
+                
+                const window2 = new THREE.Mesh(windowGeometry, windowMaterial);
+                window2.position.set(2, i * 1.5 + 1, 3.01);
+                building.add(window2);
+            }
+            
+            return building;
+        }
+        
+        function createClues() {
+            const cluePositions = [
+                { x: -15, z: -12 },
+                { x: 18, z: -18 },
+                { x: -12, z: 18 },
+                { x: 20, z: 12 },
+                { x: -28, z: -3 },
+                { x: 28, z: 3 },
+                { x: 0, z: -25 }
+            ];
+            
+            cluePositions.forEach((pos, index) => {
+                const clueGeometry = new THREE.SphereGeometry(0.4, 16, 16);
+                const clueMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0xffaa00,
+                    emissive: 0xff6600,
+                    emissiveIntensity: 0.5,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const clue = new THREE.Mesh(clueGeometry, clueMaterial);
+                clue.position.set(pos.x, 0.5, pos.z);
+                clue.userData.message = clueMessages[index];
+                clue.userData.collected = false;
+                clues.push(clue);
+                scene.add(clue);
+            });
+        }
+        
+        function createGhosts() {
+            for (let i = 0; i < 4; i++) {
+                const ghostGeometry = new THREE.CylinderGeometry(0.5, 0.3, 2, 8);
+                const ghostMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.1,
+                    emissive: 0xaaaaaa,
+                    emissiveIntensity: 0.2
+                });
+                const ghost = new THREE.Mesh(ghostGeometry, ghostMaterial);
+                ghost.position.set(
+                    (Math.random() - 0.5) * 40,
+                    1,
+                    (Math.random() - 0.5) * 40
+                );
+                ghosts.push(ghost);
+                scene.add(ghost);
+            }
+        }
+        
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameRunning = true;
+            startTime = Date.now();
+            animate();
+        }
+        
+        function restartGame() {
+            cluesFound = 0;
+            clues.forEach(clue => {
+                clue.userData.collected = false;
+                clue.visible = true;
+            });
+            player.position.set(0, 0, 0);
+            startTime = Date.now();
+            document.getElementById('gameOverScreen').classList.remove('show');
+            gameRunning = true;
+            animate();
+        }
+        
+        function onKeyDown(event) {
+            keys[event.key.toLowerCase()] = true;
+            
+            if (event.key.toLowerCase() === 'e' && nearbyClue) {
+                collectClue(nearbyClue);
+            }
+        }
+        
+        function onKeyUp(event) {
+            keys[event.key.toLowerCase()] = false;
+        }
+        
+        function collectClue(clue) {
+            if (clue.userData.collected) return;
+            
+            clue.userData.collected = true;
+            clue.visible = false;
+            cluesFound++;
+            
+            showWhisper(clue.userData.message, 5000);
+            
+            if (cluesFound >= 7) {
+                endGame();
+            }
+        }
+        
+        function showWhisper(text, duration = 4000) {
+            const whisperEl = document.getElementById('whisper');
+            whisperEl.textContent = text;
+            whisperEl.style.opacity = 1;
+            
+            setTimeout(() => {
+                whisperEl.style.opacity = 0;
+            }, duration);
+        }
+        
+        function endGame() {
+            gameRunning = false;
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            
+            document.getElementById('endTitle').textContent = 'GERÇEK ORTAYA ÇIKTI';
+            document.getElementById('finalMessage').innerHTML = `
+                <p>Tüm ipuçlarını buldun, Nora...</p>
+                <p style="margin-top: 15px;">Yangını sen başlatmıştın. Ama neden?</p>
+                <p style="margin-top: 15px; opacity: 0.7;">Bazı gerçekler gömülü kalmalıydı.</p>
+                <p style="margin-top: 20px; font-size: 14px;">Süre: ${minutes}:${seconds.toString().padStart(2, '0')}</p>
+            `;
+            document.getElementById('gameOverScreen').classList.add('show');
+        }
+        
+        function updatePlayer() {
+            const moveVector = new THREE.Vector3();
+            
+            if (keys['w'] || keys['arrowup']) moveVector.z -= playerSpeed;
+            if (keys['s'] || keys['arrowdown']) moveVector.z += playerSpeed;
+            if (keys['a'] || keys['arrowleft']) moveVector.x -= playerSpeed;
+            if (keys['d'] || keys['arrowright']) moveVector.x += playerSpeed;
+            
+            if (moveVector.length() > 0) {
+                player.position.add(moveVector);
+                
+                // Animate walking
+                const time = Date.now() * 0.005;
+                if (player.children[2]) player.children[2].rotation.x = Math.sin(time * 5) * 0.5;
+                if (player.children[3]) player.children[3].rotation.x = -Math.sin(time * 5) * 0.5;
+                if (player.children[4]) player.children[4].rotation.x = -Math.sin(time * 5) * 0.6;
+                if (player.children[5]) player.children[5].rotation.x = Math.sin(time * 5) * 0.6;
+                
+                // Rotate player to movement direction
+                const angle = Math.atan2(moveVector.x, moveVector.z);
+                player.rotation.y = angle;
+            }
+            
+            // Boundary
+            player.position.x = Math.max(-45, Math.min(45, player.position.x));
+            player.position.z = Math.max(-45, Math.min(45, player.position.z));
+        }
+        
+        function checkNearbyClues() {
+            nearbyClue = null;
+            document.getElementById('interaction').style.display = 'none';
+            
+            clues.forEach(clue => {
+                if (clue.userData.collected) return;
+                
+                const distance = player.position.distanceTo(clue.position);
+                if (distance < 3) {
+                    nearbyClue = clue;
+                    document.getElementById('interaction').style.display = 'block';
+                }
+            });
+        }
+        
+        function checkNearbyBuildings() {
+            let nearestBuilding = null;
+            let minDistance = Infinity;
+            
+            buildings.forEach(building => {
+                const distance = player.position.distanceTo(building.position);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestBuilding = building;
+                }
+            });
+            
+            if (minDistance < 15 && nearestBuilding) {
+                document.getElementById('buildingName').textContent = nearestBuilding.userData.name;
+            } else {
+                document.getElementById('buildingName').textContent = '?';
+            }
+        }
+        
+        function animate() {
+            if (!gameRunning) return;
+            
+            requestAnimationFrame(animate);
+            
+            const time = Date.now() * 0.001;
+            
+            // Update player
+            updatePlayer();
+            
+            // Camera follows player
+            camera.position.x = player.position.x;
+            camera.position.z = player.position.z + 10;
+            camera.lookAt(player.position);
+            
+            // Animate clues
+            clues.forEach((clue, i) => {
+                if (!clue.userData.collected) {
+                    clue.rotation.y += 0.02;
+                    clue.position.y = 0.5 + Math.sin(time * 2 + i) * 0.2;
+                }
+            });
+            
+            // Animate ghosts
+            ghosts.forEach((ghost, i) => {
+                ghost.position.y = 1 + Math.sin(time + i) * 0.3;
+                ghost.rotation.y += 0.01;
+                ghost.position.x += Math.sin(time * 0.5 + i) * 0.02;
+                ghost.position.z += Math.cos(time * 0.5 + i) * 0.02;
+            });
+            
+            // Check interactions
+            checkNearbyClues();
+            checkNearbyBuildings();
+            
+            // Random whispers
+            if (Date.now() - lastWhisper > 15000) {
+                const randomWhisper = whispers[Math.floor(Math.random() * whispers.length)];
+                showWhisper(randomWhisper, 3000);
+                lastWhisper = Date.now();
+            }
+            
+            // Update UI
+            document.getElementById('clueCount').textContent = `${cluesFound}/7`;
+            
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('timer').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
